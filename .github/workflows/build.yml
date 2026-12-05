@@ -44,21 +44,21 @@ jobs:
           CONFIG_WIRELESS_EXT=y
           CONFIG_WEXT_CORE=y
           CONFIG_WEXT_PROC=y
+          CONFIG_COMPAT=y
           CONFIG_MAC80211=y
           CONFIG_USB_NET_DRIVERS=y
           EOF
 
-      -  name: Biên dịch Kernel
-         run: |
-           make O=out ARCH=arm64 topaz_defconfig
-           yes "" | make O=out ARCH=arm64 olddefconfig
-           yes "" | make -j$(nproc) O=out ARCH=arm64 \
-           CC=clang \
-           LLVM=1 \
-           LLVM_IAS=1 \
-           CROSS_COMPILE=aarch64-linux-gnu- \
-           CROSS_COMPILE_ARM32=arm-linux-gnueabi-
-        
+      - name: Biên dịch Kernel
+        run: |
+          make O=out ARCH=arm64 topaz_defconfig
+          make O=out ARCH=arm64 olddefconfig
+          make -j$(nproc) O=out ARCH=arm64 \
+          CC=clang \
+          LLVM=1 \
+          LLVM_IAS=1 \
+          CROSS_COMPILE=aarch64-linux-gnu- \
+          CROSS_COMPILE_ARM32=arm-linux-gnueabi-   
 
       - name: Biên dịch module 88XXau.ko cho TP-Link T2U Plus
         working-directory: ../rtl8812au
