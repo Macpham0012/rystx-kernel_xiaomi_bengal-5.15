@@ -1,0 +1,91 @@
+name: Build Tapas KernelSU-Next + T2U Plus
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Tải mã nguồn repo hiện tại
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Giải phóng dung lượng ổ cứng
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+
+      - name: Cài đặt gói phụ thuộc
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git bc bison flex libssl-dev make python3 zip cpio zstd libelf-dev curl lld clang gcc-aarch64-linux-gnu
+
+      - name: Tải AnyKernel3 và Driver RTL8821AU
+        run: |
+          git clone --depth=1 https://github.com/osm0sis/AnyKernel3 ../AnyKernel3
+          git clone --depth=1 https://github.com/aircrack-ng/rtl8812au.git ../rtl8812au
+
+      - name: Tích hợp KernelSU-Next
+        run: |
+          curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -
+
+      - name: Bật cấu hình KSU và Wi-Fi trong topaz_defconfig
+        run: |
+          cat << 'EOF' >> arch/arm64/configs/topaz_defconfig
+          CONFIG_KSU=y
+          CONFIG_KPROBES=y
+          CONFIG_MODULES=y
+          CONFIG_MODULE_UNLOAD=y
+          CONFIG_MODULE_FORCE_LOAD=y
+          CONFIG_CFG80211=y
+          CONFIG_CFG80211_WEXT=y
+          CONFIG_MAC80211=y
+          CONFIG_USB_NET_DRIVERS=y
+          EOF
+
+      - name: Biên dịch Kernel
+        run: |
+          make O=out ARCH=arm64 topaz_defconfig
+          make -j$(nproc) O=out ARCH=arm64 \
+            CC=clang \
+            LLVM=1 \
+            LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+
+      - name: Biên dịch module 88XXau.ko cho TP-Link T2U Plus
+        working-directory: ../rtl8812au
+        run: |
+          make -j$(nproc) \
+            ARCH=arm64 \
+            CC=clang \
+            LLVM=1 \
+            LLVM_IAS=1 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            KSRC="$GITHUB_WORKSPACE/out" \
+            KVER=$(cat "$GITHUB_WORKSPACE/out/include/config/kernel.release") \
+            USER_EXTRA_CFLAGS="-Wno-error" \
+            modules || true
+          ls -lh *.ko
+
+      - name: Đóng gói AnyKernel3 cho tapas
+        run: |
+          sed -i 's/device.name1=.*/device.name1=tapas/' ../AnyKernel3/anykernel.sh
+          if [ -f out/arch/arm64/boot/Image.gz-dtb ]; then
+            cp out/arch/arm64/boot/Image.gz-dtb ../AnyKernel3/
+          elif [ -f out/arch/arm64/boot/Image ]; then
+            cp out/arch/arm64/boot/Image ../AnyKernel3/
+          fi
+          [ -f out/arch/arm64/boot/dtbo.img ] && cp out/arch/arm64/boot/dtbo.img ../AnyKernel3/
+          cd ../AnyKernel3
+          zip -r9 "$GITHUB_WORKSPACE/Kernel-tapas-KSUN.zip" * -x .git README.md '*placeholder'
+
+      - name: Tải lên Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapas-ksu-t2uplus
+          path: |
+            Kernel-tapas-KSUN.zip
+            ../rtl8812au/*.ko
+            
