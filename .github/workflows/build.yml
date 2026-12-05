@@ -32,6 +32,7 @@ jobs:
 
       - name: Bật cấu hình KSU và Wi-Fi trong topaz_defconfig
         run: |
+          sed -i '/rtl8821au/d' drivers/net/wireless/Kconfig drivers/net/wireless/Makefile
           cat << 'EOF' >> arch/arm64/configs/topaz_defconfig
           CONFIG_KSU=y
           CONFIG_KPROBES=y
