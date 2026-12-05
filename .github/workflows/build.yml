@@ -30,30 +30,14 @@ jobs:
         run: |
           curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -
 
-      - name: Bật cấu hình KSU và Wi-Fi trong topaz_defconfig
+      - name: Cấu hình Kernel và Wi-Fi
         run: |
           sed -i '/rtl8821au/d' drivers/net/wireless/Kconfig drivers/net/wireless/Makefile
-          cat << 'EOF' >> arch/arm64/configs/topaz_defconfig
-          CONFIG_KSU=y
-          CONFIG_KPROBES=y
-          CONFIG_MODULES=y
-          CONFIG_MODULE_UNLOAD=y
-          CONFIG_MODULE_FORCE_LOAD=y
-          CONFIG_CFG80211=y
-          CONFIG_CFG80211_WEXT=y
-          CONFIG_WIRELESS_EXT=y
-          CONFIG_WEXT_CORE=y
-          CONFIG_WEXT_PROC=y
-          CONFIG_COMPAT=y
-          CONFIG_MAC80211=y
-          CONFIG_USB_NET_DRIVERS=y
-          EOF
+          make O=out ARCH=arm64 topaz_defconfig./scripts/config --file out/.config \-e KSU -e KPROBES -e MODULES -e MODULE_UNLOAD -e MODULE_FORCE_LOAD \-e CFG80211 -e CFG80211_WEXT -e MAC80211 -e USB_NET_DRIVERS \-e WIRELESS_EXT -e WEXT_CORE -e WEXT_PROC
+          make O=out ARCH=arm64 olddefconfig
 
       - name: Biên dịch Kernel
         run: |
-          make O=out ARCH=arm64 topaz_defconfig
-          make O=out ARCH=arm64 oldconfig < /dev/null
-          make O=out ARCH=arm64 olddefconfig < /dev/null
           make -j$(nproc) O=out ARCH=arm64 \
           CC=clang \
           LLVM=1 \
