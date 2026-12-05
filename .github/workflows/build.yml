@@ -41,14 +41,18 @@ jobs:
           CONFIG_MODULE_FORCE_LOAD=y
           CONFIG_CFG80211=y
           CONFIG_CFG80211_WEXT=y
+          CONFIG_WIRELESS_EXT=y
+          CONFIG_WEXT_CORE=y
+          CONFIG_WEXT_PROC=y
           CONFIG_MAC80211=y
           CONFIG_USB_NET_DRIVERS=y
           EOF
 
       - name: Biên dịch Kernel
         run: |
-          make O=out ARCH=arm64 topaz_defconfig
-          make -j$(nproc) O=out ARCH=arm64 \
+            make O=out ARCH=arm64 topaz_defconfig
+            make O=out ARCH=arm64 olddefconfig
+            make -j$(nproc) O=out ARCH=arm64 \
             CC=clang \
             LLVM=1 \
             LLVM_IAS=1 \
