@@ -52,8 +52,8 @@ jobs:
       - name: Biên dịch Kernel
         run: |
           make O=out ARCH=arm64 topaz_defconfig
-          yes "" | make O=out ARCH=arm64 oldconfig
-          make O=out ARCH=arm64 olddefconfig
+          make O=out ARCH=arm64 oldconfig < /dev/null
+          make O=out ARCH=arm64 olddefconfig < /dev/null
           make -j$(nproc) O=out ARCH=arm64 \
           CC=clang \
           LLVM=1 \
