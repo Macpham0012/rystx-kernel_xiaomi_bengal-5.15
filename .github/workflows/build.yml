@@ -33,25 +33,23 @@ jobs:
       - name: Cấu hình Kernel và Wi-Fi
         run: |
           sed -i '/rtl8821au/d' drivers/net/wireless/Kconfig drivers/net/wireless/Makefile
-          make O=out ARCH=arm64 topaz_defconfig
-          ./scripts/config --file out/.config \
-          -e KSU -e KPROBES -e MODULES -e MODULE_UNLOAD -e MODULE_FORCE_LOAD \
-          -e CFG80211 -e CFG80211_WEXT -e MAC80211 -e USB_NET_DRIVERS \
-          -e WIRELESS_EXT -e WEXT_CORE -e WEXT_PROC -e COMPAT \
-          -e LTO_CLANG_THIN -d LTO_NONE -d LLVM_POLLY
     
-           make O=out ARCH=arm64 olddefconfig
-           make O=out ARCH=arm64 savedefconfig
-           cp out/defconfig arch/arm64/configs/topaz_defconfig
-      - name: Biên dịch Kernel
-        run: |
-         # Thêm < /dev/null để tự động bỏ qua mọi câu hỏi còn sót lại
-          make -j$(nproc) O=out ARCH=arm64 < /dev/null \
-          CC=clang \
-          LLVM=1 \
-          LLVM_IAS=1 \
-          CROSS_COMPILE=aarch64-linux-gnu- \
-          CROSS_COMPILE_ARM32=arm-linux-gnueabi-
+          # Tạo .config từ defconfig (lúc này đã sạch các tính năng NEW)
+           make O=out ARCH=arm64 topaz_defconfig
+    
+           # Bật các module Wi-Fi và KSU
+           ./scripts/config --file out/.config \
+           -e KSU -e KPROBES -e MODULES -e MODULE_UNLOAD -e MODULE_FORCE_LOAD \
+           -e CFG80211 -e CFG80211_WEXT -e MAC80211 -e USB_NET_DRIVERS \
+           -e WIRELESS_EXT -e WEXT_CORE -e WEXT_PROC -e COMPAT
+          - name: Biên dịch Kernel
+            run: |
+             make -j$(nproc) O=out ARCH=arm64 < /dev/null \
+             CC=clang \
+             LLVM=1 \
+             LLVM_IAS=1 \
+             CROSS_COMPILE=aarch64-linux-gnu- \
+             CROSS_COMPILE_ARM32=arm-linux-gnueabi-
           
       - name: Biên dịch module 88XXau.ko cho TP-Link T2U Plus
         working-directory: ../rtl8812au
